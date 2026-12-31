@@ -6,59 +6,94 @@ import {
     clearAllCharts
 } from './visualizations.js';
 
-
 document.addEventListener("DOMContentLoaded", function () {
-    const variables = ["R_star", "f_p", "n_e", "f_l", "f_i", "f_c", "L", "N"];
+    const drakeVariables = ["R_star", "f_p", "n_e", "f_l", "f_i", "f_c", "L", "N"];
+    const rareEarthVariables = ["f_g", "f_pm"];
+    let allVariables = [...drakeVariables, ...rareEarthVariables];
+
     const inputs = {};
     const locks = {};
     const divs = {};
-    let currentSolveFor = "N"; // Initial solve-for variable
-    const debouncedCalculate = debounce(calculate, 300);
-    
-    variables.forEach(variable => {
+    let currentSolveFor = "N";
+    let currentModel = "drake";
+
+    allVariables.forEach(variable => {
         inputs[variable] = document.getElementById(`${variable}_input`);
         locks[variable] = document.getElementById(`${variable}_lock`);
         divs[variable] = document.getElementById(`${variable}_div`);
-        // inputs[variable].addEventListener("input", debouncedCalculate);
-        inputs[variable].addEventListener("input", calculate);
+        if (inputs[variable]) {
+            inputs[variable].addEventListener("input", calculate);
+        }
         if (locks[variable]) {
-            // locks[variable].addEventListener("change", debouncedCalculate);
             locks[variable].addEventListener("change", updateLockToolTip);
         }
     });
 
     const solveForSelect = document.getElementById("solve-for-select");
-    solveForSelect.value = currentSolveFor; // Set initial value
-    solveForSelect.addEventListener("change", updateSolveForVariable);
+    const traceSelect = document.getElementById('trace-select');
+    const modelSwitches = document.querySelectorAll('input[name="equation-model"]');
+    const rareEarthFactorsDiv = document.querySelector('.rare-earth-factors');
 
+    // Event Listeners
+    solveForSelect.addEventListener("change", updateSolveForVariable);
     document.getElementById('reset-button').addEventListener('click', resetToDefaults);
     document.getElementById('randomize-button').addEventListener('click', randomizeUnlocked);
-
-     document.getElementById('new-trace-button').addEventListener('click', startNewTrace);
-     document.getElementById('clear-trace-button').addEventListener('click', clearCurrentTrace);
-
-    const traceSelect = document.getElementById('trace-select');
+    document.getElementById('new-trace-button').addEventListener('click', startNewTrace);
+    document.getElementById('clear-trace-button').addEventListener('click', clearCurrentTrace);
     traceSelect.addEventListener('change', (e) => switchTrace(parseInt(e.target.value)));
+    modelSwitches.forEach(radio => radio.addEventListener('change', switchModel));
 
+    let calculationHistory = {
+       traces: [],
+       currentTraceIndex: 0
+    };
+    const maxTraces = 5;
+
+    function initializeApp() {
+        startNewTrace(); 
+        resetToDefaults();
+        updateSolveForVariable();
+    }
 
     function updateLockToolTip() {
-        if (this.checked) {
-          this.title = "Unlock this value";
+        this.title = this.checked ? "Unlock this value" : "Lock this value";
+    }
+    
+    function switchModel(event) {
+        currentModel = event.target.value;
+        const isRareEarth = currentModel === 'rare-earth';
+        rareEarthFactorsDiv.style.display = isRareEarth ? 'flex' : 'none';
+        
+        // Add/remove rare earth options from "Solve For" dropdown
+        rareEarthVariables.forEach(variable => {
+            const option = solveForSelect.querySelector(`option[value="${variable}"]`);
+            if (option) {
+                option.disabled = !isRareEarth;
+            }
+        });
+        
+        if (!isRareEarth && rareEarthVariables.includes(currentSolveFor)) {
+            solveForSelect.value = "N";
+            updateSolveForVariable();
         } else {
-          this.title = "Lock this value";
-        }  
+            calculate();
+        }
     }
 
     function updateSolveForVariable() {
         const previousSolveFor = currentSolveFor;
         currentSolveFor = solveForSelect.value;
         
-        // Update UI for previous solve-for variable
-        divs[previousSolveFor].className = 'variable-group';
-        inputs[previousSolveFor].readOnly = false;
-        if (locks[previousSolveFor]) {
-            locks[previousSolveFor].style.display = "inline";
-        }
+        // Update UI for all variables to reset their state
+        allVariables.forEach(variable => {
+            if (divs[variable]) {
+                divs[variable].className = 'variable-group';
+                inputs[variable].readOnly = false;
+            }
+            if (locks[variable]) {
+                locks[variable].style.display = "inline";
+            }
+        });
 
         // Update UI for new solve-for variable
         divs[currentSolveFor].className = 'variable-group result input';
@@ -73,74 +108,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function validateInput(variable, value) {
         const ranges = {
-            R_star: [0, Infinity],
-            f_p: [0, 1],
-            n_e: [0, Infinity],
-            f_l: [0, 1],
-            f_i: [0, 1],
-            f_c: [0, 1],
-            L: [0, Infinity],
-            N: [0, Infinity]
+            R_star: [0, Infinity], f_p: [0, 1], n_e: [0, Infinity],
+            f_l: [0, 1], f_i: [0, 1], f_c: [0, 1], L: [0, Infinity],
+            N: [0, Infinity], f_g: [0, 1], f_pm: [0, 1]
         };
         const [min, max] = ranges[variable];
-        return value >= min && value <= max;
-    }
-
-    let calculationHistory = {
-       traces: [
-            {
-                id: 1,
-                name: "Trace 1",
-                calculations: [
-                    {
-                        timestamp: Date.now(),
-                        R_star: 1,
-                        f_p: 0.2,
-                        n_e: 1,
-                        f_l: 0.1,
-                        f_i: 0.01,
-                        f_c: 0.1,
-                        L: 1000,
-                        N: 2
-                    }
-                    // ... more calculations
-                ]
-            }
-            // ... more traces
-        ],
-        currentTraceIndex: 0
-    };
-
-    const maxTraces = 5;
-
-    function ensureTraceExists() {
-        if (calculationHistory.traces.length === 0) {
-            calculationHistory.traces.push({
-                id: 1,
-                name: "Trace 1",
-                calculations: []
-            });
-            calculationHistory.currentTraceIndex = 0;
+        const valid = value >= min && value <= max;
+        if (!valid) {
+             showMessage(`Invalid input for ${variable}. Must be between ${min} and ${max}.`, true);
         }
+        return valid;
     }
-    
-    function addCalculationToCurrentTrace(calculationResult) {
-        ensureTraceExists();
-        calculationHistory.traces[calculationHistory.currentTraceIndex].calculations.push(calculationResult);
-    }
-    
+
     function calculate() {
         const values = {};
         let isValid = true;
-    
-        variables.forEach(variable => {
-            if (variable !== currentSolveFor && !inputs[variable].readOnly) {
-                const value = parseFloat(inputs[variable].value) || 0;
-                if (validateInput(variable, value)) {
-                    values[variable] = value;
-                } else {
+        const activeVariables = getActiveVariables();
+
+        activeVariables.forEach(variable => {
+            if (variable !== currentSolveFor) {
+                const value = parseFloat(inputs[variable].value);
+                if (isNaN(value) || !validateInput(variable, value)) {
                     isValid = false;
-                    showError(`Invalid input for ${variable}. Please enter a valid value.`);
+                } else {
+                    values[variable] = value;
                 }
             }
         });
@@ -149,29 +140,94 @@ document.addEventListener("DOMContentLoaded", function () {
             const result = solveEquation(currentSolveFor, values);
             inputs[currentSolveFor].value = result.toFixed(4);
             
-            // Capture the calculation result
-            const calculationResult = { 
-                timestamp: Date.now(),
-                ...values, 
-                [currentSolveFor]: result 
-            };
-            addCalculationToCurrentTrace(calculationResult);
+            const calculationResult = {};
+            activeVariables.forEach(v => {
+                calculationResult[v] = (v === currentSolveFor) ? result : values[v];
+            });
+            calculationResult.timestamp = Date.now();
             
-            // Update visualizations
+            addCalculationToCurrentTrace(calculationResult);
             updateVisualizations();
         }
     }
     
+    function solveEquation(solveFor, values) {
+        const N_value = (solveFor === "N") ? 1 : parseFloat(inputs.N.value);
+        let product = 1;
+        
+        getActiveVariables().forEach(v => {
+            if (v !== 'N' && v !== solveFor) {
+                product *= values[v];
+            }
+        });
+
+        if (solveFor === "N") {
+            return product;
+        } else {
+            if (product === 0) {
+                showMessage("Calculation error: Cannot divide by zero. Adjust non-zero inputs.", true);
+                return 0;
+            }
+            return N_value / product;
+        }
+    }
+
+    function addCalculationToCurrentTrace(calculationResult) {
+        const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
+        if(currentTrace) {
+            currentTrace.calculations.push(calculationResult);
+        }
+    }
+
+    function getActiveVariables() {
+        let active = [...drakeVariables];
+        if (currentModel === 'rare-earth') {
+            active.push(...rareEarthVariables);
+        }
+        return active;
+    }
+
+    function resetToDefaults() {
+        const defaults = {
+            R_star: 1, f_p: 0.2, n_e: 1, f_l: 0.1, f_i: 0.01, f_c: 0.1, L: 1000, f_g: 0.1, f_pm: 0.1
+        };
+        allVariables.forEach(v => {
+            if (inputs[v]) {
+                inputs[v].value = defaults[v] || 0;
+            }
+            if(locks[v]) {
+               locks[v].checked = false;
+            }
+        });
+        
+        if (solveForSelect.value !== "N") {
+            solveForSelect.value = "N";
+            updateSolveForVariable();
+        } else {
+            calculate();
+        }
+    }
+
     function randomizeUnlocked() {
-        variables.forEach(variable => {
+        const ranges = {
+            R_star: [1, 10], f_p: [0.1, 1], n_e: [0.1, 5], f_l: [0.01, 1],
+            f_i: [0.01, 1], f_c: [0.01, 1], L: [100, 10000], f_g: [0.05, 0.2], f_pm: [0.05, 0.2]
+        };
+
+        getActiveVariables().forEach(variable => {
             if (variable !== currentSolveFor && !locks[variable].checked) {
-                inputs[variable].value = getRandomValue(variable);
+                const [min, max] = ranges[variable];
+                inputs[variable].value = (Math.random() * (max - min) + min).toFixed(4);
             }
         });
         calculate();
     }
     
     function startNewTrace() {
+        if (calculationHistory.traces.length >= maxTraces) {
+            showMessage("Maximum number of traces reached. Clear a trace to start a new one.", true);
+            return;
+        }
         const newTraceId = calculationHistory.traces.length + 1;
         calculationHistory.traces.push({
             id: newTraceId,
@@ -180,10 +236,29 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         calculationHistory.currentTraceIndex = calculationHistory.traces.length - 1;
         updateTraceSelector();
+        clearAllCharts();
+        calculate();
     }
     
+    function clearCurrentTrace() {
+        const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
+        if(currentTrace) {
+            currentTrace.calculations = [];
+            clearAllCharts();
+            // Add a single calculation to restart the trace visually
+            calculate();
+        }
+    }
+    
+    function switchTrace(index) {
+        if (index >= 0 && index < calculationHistory.traces.length) {
+            calculationHistory.currentTraceIndex = index;
+            clearAllCharts();
+            updateVisualizations();
+        }
+    }
+
     function updateTraceSelector() {
-        const traceSelect = document.getElementById('trace-select');
         traceSelect.innerHTML = '';
         calculationHistory.traces.forEach((trace, index) => {
             const option = document.createElement('option');
@@ -196,224 +271,83 @@ document.addEventListener("DOMContentLoaded", function () {
     
     function updateVisualizations() {
         const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
+        if (!currentTrace || currentTrace.calculations.length === 0) {
+            clearAllCharts();
+            return;
+        };
        
         createOrUpdateComparativeBarChart(processDataForBarChart(currentTrace));
         createOrUpdateVariableRelationshipGraph(processDataForRelationshipGraph(currentTrace));
         createOrUpdateProbabilityDistributionCurve(processDataForDistributionCurve(currentTrace));
         createOrUpdateGalaxyDensityHeatmap(processDataForHeatmap(currentTrace));
     }
-
-
-    function calculate() {
-        const values = {};
-        let isValid = true;
-
-        variables.forEach(variable => {
-            if (variable !== currentSolveFor && !inputs[variable].readOnly) {
-                const value = parseFloat(inputs[variable].value) || 0;
-                if (validateInput(variable, value)) {
-                    values[variable] = value;
-                } else {
-                    isValid = false;
-                    showError(`Invalid input for ${variable}. Please enter a valid value.`);
-                }
-            }
-        });
     
-        if (isValid) {
-            const result = solveEquation(currentSolveFor, values);
-            inputs[currentSolveFor].value = result.toFixed(4);
-            
-            // Capture the calculation result
-            const calculationResult = { 
-                timestamp: Date.now(),
-                ...values, 
-                [currentSolveFor]: result 
-            };
-            calculationHistory.traces[calculationHistory.currentTraceIndex].calculations.push(calculationResult);
-        
-           // Update visualizations
-            updateVisualizations();
-        }
-    }
-
-    function solveEquation(solveFor, values) {
-        const product = variables.reduce((acc, variable) => {
-            return (variable === solveFor || variable === "N") ? acc : acc * values[variable];
-        }, 1);
-
-        if (solveFor === "N") {
-            return product;
-        } else {
-            if (product === 0) {
-                showError("Cannot divide by zero. Please adjust your inputs.");
-                return 0;
-            }
-            return (values.N || 0) / product;
-        }
-    }
-
-    function resetToDefaults() {
-        const defaults = {
-            R_star: 1, f_p: 0.2, n_e: 1, f_l: 0.1, f_i: 0.01, f_c: 0.1, L: 1000
-        };
-        variables.forEach(v => {
-            inputs[v].value = defaults[v];
-            locks[v].checked = false;
-        });
-        solveForSelect.value = "N";
-        calculate();
-        calculationHistory = {
-            traces: [[]],
-            currentTraceIndex: 0
-        };
-        updateVisualizations();
-    }
-
     function showMessage(message, isError = false) {
         const messageContainer = document.getElementById("message-container");
         messageContainer.textContent = message;
         messageContainer.className = isError ? "error" : "success";
+        setTimeout(() => { messageContainer.textContent = ''; }, 5000);
+    }
+    
+    // Data processing functions for visualizations
+    function processDataForBarChart(trace) {
+        const latestResult = trace.calculations[trace.calculations.length - 1];
+        const activeVariables = getActiveVariables();
+        const labels = activeVariables.filter(key => key !== 'timestamp' && latestResult.hasOwnProperty(key));
+        const values = labels.map(key => latestResult[key]);
+        return { labels, values };
     }
 
-    function randomizeUnlocked() {
-        variables.forEach(variable => {
-            if (variable !== currentSolveFor && !locks[variable].checked) {
-                inputs[variable].value = getRandomValue(variable);
+    function processDataForRelationshipGraph(trace) {
+        return {
+            xValues: trace.calculations.map(calc => calc.R_star),
+            yValues: trace.calculations.map(calc => calc.N),
+            xLabel: 'R* (Rate of star formation)',
+            yLabel: 'N (Number of detectable civilizations)'
+        };
+    }
+
+    function processDataForDistributionCurve(trace) {
+        const nValues = trace.calculations.map(calc => calc.N).filter(n => n !== undefined);
+        if (nValues.length < 2) return { xValues: [], yValues: [] };
+
+        const min = Math.min(...nValues);
+        const max = Math.max(...nValues);
+        const range = max - min;
+        if (range === 0) return { xValues: [min], yValues: [nValues.length] };
+
+        const bucketCount = 10;
+        const bucketSize = range / bucketCount;
+        const distribution = Array(bucketCount).fill(0);
+        nValues.forEach(n => {
+            let bucketIndex = Math.floor((n - min) / bucketSize);
+            if (bucketIndex === bucketCount) bucketIndex--; // Include max value in last bucket
+            distribution[bucketIndex]++;
+        });
+
+        return {
+            xValues: Array(bucketCount).fill(0).map((_, i) => (min + (i + 0.5) * bucketSize).toPrecision(3)),
+            yValues: distribution,
+            label: 'Distribution of N',
+            xLabel: 'N (Number of detectable civilizations)'
+        };
+    }
+
+    function processDataForHeatmap(trace) {
+        const gridSize = 10;
+        const heatmapData = Array(gridSize).fill().map(() => Array(gridSize).fill(0));
+
+        trace.calculations.forEach(calc => {
+            if (calc.f_i !== undefined && calc.f_c !== undefined) {
+                const xIndex = Math.min(Math.floor(calc.f_i * gridSize), gridSize - 1);
+                const yIndex = Math.min(Math.floor(calc.f_c * gridSize), gridSize - 1);
+                heatmapData[yIndex][xIndex]++;
             }
         });
-    calculate();
+
+        return { densityValues: heatmapData };
     }
 
-    function switchTrace(index) {
-        if (index >= 0 && index < calculationHistory.traces.length) {
-            calculationHistory.currentTraceIndex = index;
-            clearAllCharts();
-            updateVisualizations();
-        }
-    }
-
-    function initializeTraceManagement() {
-        ensureTraceExists();
-        updateTraceSelector();
-    }
-
-    function clearCurrentTrace() {
-        calculationHistory.traces[calculationHistory.currentTraceIndex] = {
-            id: calculationHistory.traces[calculationHistory.currentTraceIndex].id,
-            name: calculationHistory.traces[calculationHistory.currentTraceIndex].name,
-            calculations: []
-        };
-        clearAllCharts();
-        updateVisualizations();
-    }
-
-    function startNewTrace() {
-        if (calculationHistory.traces.length < maxTraces) {
-            calculationHistory.traces.push([]);
-            calculationHistory.currentTraceIndex = calculationHistory.traces.length - 1;
-        } else {
-            showMessage("Maximum number of traces reached. Please clear a trace to start a new one.");
-        }
-    }
-
-    // Initialize the interface
-    initializeTraceManagement();
-    updateSolveForVariable();
+    // Initialize the application
+    initializeApp();
 });
-
-
-
-function showError(message) {
-    const errorElement = document.getElementById('error-message');
-    errorElement.textContent = message;
-    errorElement.style.display = 'block';
-    setTimeout(() => {
-        errorElement.style.display = 'none';
-    }, 5000);
-}
-
-// Data processing functions for each visualization
-function processDataForBarChart(trace) {
-    const latestResult = trace.calculations[trace.calculations.length - 1];
-    return {
-        labels: Object.keys(latestResult).filter(key => key !== 'timestamp'),
-        values: Object.values(latestResult).filter((_, index) => Object.keys(latestResult)[index] !== 'timestamp')
-    };
-}
-
-function processDataForRelationshipGraph(trace) {
-    // Let's create a graph showing the relationship between R* and N
-    return {
-        xValues: trace.calculations.map(calc => calc.R_star),
-        yValues: trace.calculations.map(calc => calc.N),
-        xLabel: 'R* (Rate of star formation)',
-        yLabel: 'N (Number of detectable civilizations)'
-    };
-}
-
-function processDataForDistributionCurve(trace) {
-    // Let's create a distribution of N values
-    const nValues = trace.calculations.map(calc => calc.N);
-    const min = Math.min(...nValues);
-    const max = Math.max(...nValues);
-    const range = max - min;
-    const bucketSize = range / 10; // Divide into 10 buckets
-
-    const distribution = Array(10).fill(0);
-    nValues.forEach(n => {
-        const bucketIndex = Math.min(Math.floor((n - min) / bucketSize), 9);
-        distribution[bucketIndex]++;
-    });
-
-    return {
-        xValues: Array(10).fill(0).map((_, i) => min + (i + 0.5) * bucketSize),
-        yValues: distribution,
-        label: 'Distribution of N',
-        xLabel: 'N (Number of detectable civilizations)'
-    };
-}
-
-function processDataForHeatmap(trace) {
-    // Let's create a heatmap showing the relationship between f_i and f_c
-    const gridSize = 10;
-    const heatmapData = Array(gridSize).fill().map(() => Array(gridSize).fill(0));
-
-    trace.calculations.forEach(calc => {
-        const xIndex = Math.min(Math.floor(calc.f_i * gridSize), gridSize - 1);
-        const yIndex = Math.min(Math.floor(calc.f_c * gridSize), gridSize - 1);
-        heatmapData[yIndex][xIndex]++;
-    });
-
-    return {
-        densityValues: heatmapData
-    };
-}
-
-function getRandomValue(variable) {
-    // Define reasonable ranges for each variable
-    const ranges = {
-        R_star: [1, 10],
-        f_p: [0.1, 1],
-        n_e: [0.1, 5],
-        f_l: [0.01, 1],
-        f_i: [0.01, 1],
-        f_c: [0.01, 1],
-        L: [100, 10000],
-        N: [1, 1000000]
-    };
-    const [min, max] = ranges[variable];
-    return (Math.random() * (max - min) + min).toFixed(4);
-}
-
-function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-}
