@@ -27,3 +27,13 @@ Replace the example below with your own headings and boxes. Workers ignore it, b
   Needs: tests
 
   Tests show that changing what is solved for, without editing a value, leaves every variable the same to within floating-point error. A nonzero result is never displayed as zero. A value the user types is used as typed. <!-- workq:wq-aeac7c58 -->
+
+- [ ] Never leave the user with a wrong or impossible answer and no explanation. Today solving for f_p with N = 1000 shows 10000 for a fraction, with no message, and clearing a field leaves the old result on screen, also with no message.
+
+  Tests show, in both models, that: a solved value outside its allowed range is still shown, with a message saying that no valid value of that variable fits the others; an empty or invalid field gives a message naming it, and the result field is blank instead of stale; and each message stays until its cause is gone, and then disappears. The page has one message area, not two with the same ID. A field holding a calculated value, such as N = 0.0200 after switching to solve for L, does not get the browser's "nearest valid values" hint, and "Randomize Unlocked!" and the arrows of the fields still work.
+
+## Charts
+
+- [ ] Make the charts say what they show. Today the distribution chart's legend reads "undefined" until N has taken two different values, its vertical axis says "Probability" although it counts calculations, and the page records three calculations before the user has done anything.
+
+  Tests show that: the distribution chart has its proper label and axis titles for zero, one and several calculations, and its vertical axis is named for what it counts; opening the page records one calculation; and each edit, reset, randomize, change of what is solved for or change of model adds at most one. Traces still can be started, cleared and switched.
