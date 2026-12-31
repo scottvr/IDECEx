@@ -1,0 +1,19 @@
+{
+  "task": "wq-430e35c2",
+  "state": "claimed",
+  "heading": [
+    "Calculator"
+  ],
+  "text": "Never leave the user with a wrong or impossible answer and no explanation. Today solving for f_p with N = 1000 shows 10000 for a fraction, with no message, and clearing a field leaves the old result on screen, also with no message. Tests show, in both models, that: a solved value outside its allowed range is still shown, with a message saying that no valid value of that variable fits the others; an empty or invalid field gives a message naming it, and the result field is blank instead of stale; and each message stays until its cause is gone, and then disappears. The page has one message area, not two with the same ID. A field holding a calculated value, such as N = 0.0200 after switching to solve for L, does not get the browser's \"nearest valid values\" hint, and \"Randomize Unlocked!\" and the arrows of the fields still work.",
+  "base": "94085a0258553d169251fe7f2902b5dec7aec914",
+  "worker": "idecex-4",
+  "attempt": "at-d630f917",
+  "branch": "workq/wq-430e35c2/at-d630f917",
+  "expires_at": "2026-12-31T11:50:47Z",
+  "deadline": "2026-12-31T14:50:47Z",
+  "pr": null,
+  "reason": null,
+  "target": "main",
+  "worker_version": "0.2.0+3f8ef90",
+  "version_attempt": "at-d630f917"
+}
