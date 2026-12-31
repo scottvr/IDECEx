@@ -1,6 +1,6 @@
 {
   "task": "wq-667d9fab",
-  "state": "claimed",
+  "state": "submitted",
   "heading": [
     "Calculator"
   ],
@@ -11,7 +11,7 @@
   "branch": "workq/wq-667d9fab/at-c9894eee",
   "expires_at": "2026-12-31T11:28:55Z",
   "deadline": "2026-12-31T14:28:55Z",
-  "pr": null,
+  "pr": 9,
   "reason": null,
   "target": "main",
   "worker_version": "0.2.0+3f8ef90",
