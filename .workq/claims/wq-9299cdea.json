@@ -1,0 +1,19 @@
+{
+  "task": "wq-9299cdea",
+  "state": "claimed",
+  "heading": [
+    "Calculator"
+  ],
+  "text": "Make \"Randomize Unlocked!\" work whatever is being solved for, and produce values the inputs accept (issue #5). Today it throws a TypeError when solving for anything but N, because N has no random range. Needs: tests Tests show that, for every solve-for choice in both models, randomizing does not throw, leaves locked values alone, and gives each other input a value that is within its allowed range and on its field's step, so the browser shows no \"nearest valid values\" hint.",
+  "base": "135d19831c360cdd34a335e37057dfbfef9ca0d7",
+  "worker": "idecex-3",
+  "attempt": "at-c5c80d1f",
+  "branch": "workq/wq-9299cdea/at-c5c80d1f",
+  "expires_at": "2026-12-31T11:38:17Z",
+  "deadline": "2026-12-31T14:38:17Z",
+  "pr": null,
+  "reason": null,
+  "target": "main",
+  "worker_version": "0.2.0+3f8ef90",
+  "version_attempt": "at-c5c80d1f"
+}
