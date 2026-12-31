@@ -28,9 +28,9 @@ Replace the example below with your own headings and boxes. Workers ignore it, b
 
   Tests show that changing what is solved for, without editing a value, leaves every variable the same to within floating-point error. A nonzero result is never displayed as zero. A value the user types is used as typed. <!-- workq:wq-aeac7c58 -->
 
-- [ ] Never leave the user with a wrong or impossible answer and no explanation. Today solving for f_p with N = 1000 shows 10000 for a fraction, with no message, and clearing a field leaves the old result on screen, also with no message.
+- [x] Never leave the user with a wrong or impossible answer and no explanation. Today solving for f_p with N = 1000 shows 10000 for a fraction, with no message, and clearing a field leaves the old result on screen, also with no message.
 
-  Tests show, in both models, that: a solved value outside its allowed range is still shown, with a message saying that no valid value of that variable fits the others; an empty or invalid field gives a message naming it, and the result field is blank instead of stale; and each message stays until its cause is gone, and then disappears. The page has one message area, not two with the same ID. A field holding a calculated value, such as N = 0.0200 after switching to solve for L, does not get the browser's "nearest valid values" hint, and "Randomize Unlocked!" and the arrows of the fields still work.
+  Tests show, in both models, that: a solved value outside its allowed range is still shown, with a message saying that no valid value of that variable fits the others; an empty or invalid field gives a message naming it, and the result field is blank instead of stale; and each message stays until its cause is gone, and then disappears. The page has one message area, not two with the same ID. A field holding a calculated value, such as N = 0.0200 after switching to solve for L, does not get the browser's "nearest valid values" hint, and "Randomize Unlocked!" and the arrows of the fields still work. <!-- workq:wq-430e35c2 -->
 
 ## Charts
 
