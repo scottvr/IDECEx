@@ -13,3 +13,17 @@ Replace the example below with your own headings and boxes. Workers ignore it, b
 
 - [ ] Preserve empty fields at the end of a record. A fixture with two of them reads and writes back unchanged.
 ```
+
+## Calculator
+
+- [ ] (tests) Make the calculator testable from the command line. `node --test` at the repo root passes on Node 22 with no packages to install, and covers solving for every variable in both the Drake and Rare Earth models. The page still loads in a browser without a build step and behaves as before. A short `AGENTS.md` says how to run the tests and how to serve `web/` locally.
+
+- [ ] Make "Randomize Unlocked!" work whatever is being solved for, and produce values the inputs accept (issue #5). Today it throws a TypeError when solving for anything but N, because N has no random range.
+  Needs: tests
+
+  Tests show that, for every solve-for choice in both models, randomizing does not throw, leaves locked values alone, and gives each other input a value that is within its allowed range and on its field's step, so the browser shows no "nearest valid values" hint.
+
+- [ ] Keep small results accurate. Today N is rounded to 4 decimals and then read back, so with L = 1, f_i = 0.0001 and the other defaults, N shows as 0.0000 and solving for L gives 0 instead of 1.
+  Needs: tests
+
+  Tests show that changing what is solved for, without editing a value, leaves every variable the same to within floating-point error. A nonzero result is never displayed as zero. A value the user types is used as typed.
