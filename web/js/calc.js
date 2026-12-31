@@ -246,10 +246,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     
     function clearCurrentTrace() {
+        traceProblem = null;
         const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
         if(currentTrace) {
             currentTrace.calculations = [];
-            traceProblem = null;
             clearAllCharts();
             // Add a single calculation to restart the trace visually
             calculate();
