@@ -1,6 +1,6 @@
 {
   "task": "wq-6454108e",
-  "state": "claimed",
+  "state": "submitted",
   "heading": [
     "Charts"
   ],
@@ -11,7 +11,7 @@
   "branch": "workq/wq-6454108e/at-41a7566d",
   "expires_at": "2026-12-31T11:50:51Z",
   "deadline": "2026-12-31T14:50:51Z",
-  "pr": null,
+  "pr": 13,
   "reason": null,
   "target": "main",
   "worker_version": "0.2.0+3f8ef90",
