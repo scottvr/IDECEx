@@ -76,7 +76,7 @@ export function createOrUpdateProbabilityDistributionCurve(data) {
             responsive: true,
             scales: {
                 x: { title: { display: true, text: data.xLabel } },
-                y: { title: { display: true, text: 'Probability' } }
+                y: { title: { display: true, text: data.yLabel }, beginAtZero: true, ticks: { precision: 0 } }
             }
         }
     });

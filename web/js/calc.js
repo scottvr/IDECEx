@@ -55,9 +55,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const maxTraces = 5;
 
     function initializeApp() {
-        startNewTrace(); 
+        addTrace();
         resetToDefaults();
-        updateSolveForVariable();
     }
 
     function updateLockToolTip() {
@@ -188,12 +187,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
         
-        if (solveForSelect.value !== "N") {
-            solveForSelect.value = "N";
-            updateSolveForVariable();
-        } else {
-            calculate();
-        }
+        solveForSelect.value = "N";
+        updateSolveForVariable();
     }
 
     function randomizeUnlocked() {
@@ -214,6 +209,12 @@ document.addEventListener("DOMContentLoaded", function () {
             showMessage("Maximum number of traces reached. Clear a trace to start a new one.", true);
             return;
         }
+        addTrace();
+        updateVisualizations();
+        calculate();
+    }
+
+    function addTrace() {
         const newTraceId = calculationHistory.traces.length + 1;
         calculationHistory.traces.push({
             id: newTraceId,
@@ -222,15 +223,13 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         calculationHistory.currentTraceIndex = calculationHistory.traces.length - 1;
         updateTraceSelector();
-        clearAllCharts();
-        calculate();
     }
     
     function clearCurrentTrace() {
         const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
         if(currentTrace) {
             currentTrace.calculations = [];
-            clearAllCharts();
+            updateVisualizations();
             // Add a single calculation to restart the trace visually
             calculate();
         }
@@ -259,6 +258,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
         if (!currentTrace || currentTrace.calculations.length === 0) {
             clearAllCharts();
+            // The other charts have nothing to show without a calculation.
+            createOrUpdateProbabilityDistributionCurve(processDataForDistributionCurve({ calculations: [] }));
             return;
         };
        
@@ -294,13 +295,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function processDataForDistributionCurve(trace) {
+        const names = {
+            label: 'Distribution of N',
+            xLabel: 'N (Number of detectable civilizations)',
+            yLabel: 'Number of calculations'
+        };
         const nValues = trace.calculations.map(calc => calc.N).filter(n => n !== undefined);
-        if (nValues.length < 2) return { xValues: [], yValues: [] };
+        if (nValues.length === 0) return { ...names, xValues: [], yValues: [] };
 
         const min = Math.min(...nValues);
         const max = Math.max(...nValues);
         const range = max - min;
-        if (range === 0) return { xValues: [min], yValues: [nValues.length] };
+        if (range === 0) return { ...names, xValues: [min.toPrecision(3)], yValues: [nValues.length] };
 
         const bucketCount = 10;
         const bucketSize = range / bucketCount;
@@ -312,10 +318,9 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         return {
+            ...names,
             xValues: Array(bucketCount).fill(0).map((_, i) => (min + (i + 0.5) * bucketSize).toPrecision(3)),
-            yValues: distribution,
-            label: 'Distribution of N',
-            xLabel: 'N (Number of detectable civilizations)'
+            yValues: distribution
         };
     }
 
