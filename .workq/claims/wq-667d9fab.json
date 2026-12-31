@@ -1,0 +1,19 @@
+{
+  "task": "wq-667d9fab",
+  "state": "claimed",
+  "heading": [
+    "Calculator"
+  ],
+  "text": "(tests) Make the calculator testable from the command line. `node --test` at the repo root passes on Node 22 with no packages to install, and covers solving for every variable in both the Drake and Rare Earth models. The page still loads in a browser without a build step and behaves as before. A short `AGENTS.md` says how to run the tests and how to serve `web/` locally.",
+  "base": "8269775c4ed0c875e207f973e83a027fe51e3d15",
+  "worker": "idecex-1",
+  "attempt": "at-c9894eee",
+  "branch": "workq/wq-667d9fab/at-c9894eee",
+  "expires_at": "2026-12-31T11:28:55Z",
+  "deadline": "2026-12-31T14:28:55Z",
+  "pr": null,
+  "reason": null,
+  "target": "main",
+  "worker_version": "0.2.0+3f8ef90",
+  "version_attempt": "at-c9894eee"
+}
