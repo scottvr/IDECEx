@@ -23,7 +23,7 @@ Replace the example below with your own headings and boxes. Workers ignore it, b
 
   Tests show that, for every solve-for choice in both models, randomizing does not throw, leaves locked values alone, and gives each other input a value that is within its allowed range and on its field's step, so the browser shows no "nearest valid values" hint.
 
-- [ ] Keep small results accurate. Today N is rounded to 4 decimals and then read back, so with L = 1, f_i = 0.0001 and the other defaults, N shows as 0.0000 and solving for L gives 0 instead of 1.
+- [x] Keep small results accurate. Today N is rounded to 4 decimals and then read back, so with L = 1, f_i = 0.0001 and the other defaults, N shows as 0.0000 and solving for L gives 0 instead of 1.
   Needs: tests
 
-  Tests show that changing what is solved for, without editing a value, leaves every variable the same to within floating-point error. A nonzero result is never displayed as zero. A value the user types is used as typed.
+  Tests show that changing what is solved for, without editing a value, leaves every variable the same to within floating-point error. A nonzero result is never displayed as zero. A value the user types is used as typed. <!-- workq:wq-aeac7c58 -->
