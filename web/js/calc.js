@@ -5,10 +5,9 @@ import {
     createOrUpdateGalaxyDensityHeatmap,
     clearAllCharts
 } from './visualizations.js';
+import { drakeVariables, rareEarthVariables, variablesFor, solveEquation } from './equation.js';
 
 document.addEventListener("DOMContentLoaded", function () {
-    const drakeVariables = ["R_star", "f_p", "n_e", "f_l", "f_i", "f_c", "L", "N"];
-    const rareEarthVariables = ["f_g", "f_pm"];
     let allVariables = [...drakeVariables, ...rareEarthVariables];
 
     const inputs = {};
@@ -137,7 +136,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     
         if (isValid) {
-            const result = solveEquation(currentSolveFor, values);
+            const result = solveCurrent(values);
             inputs[currentSolveFor].value = result.toFixed(4);
             
             const calculationResult = {};
@@ -151,25 +150,13 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
     
-    function solveEquation(solveFor, values) {
-        const N_value = (solveFor === "N") ? 1 : parseFloat(inputs.N.value);
-        let product = 1;
-        
-        getActiveVariables().forEach(v => {
-            if (v !== 'N' && v !== solveFor) {
-                product *= values[v];
-            }
-        });
-
-        if (solveFor === "N") {
-            return product;
-        } else {
-            if (product === 0) {
-                showMessage("Calculation error: Cannot divide by zero. Adjust non-zero inputs.", true);
-                return 0;
-            }
-            return N_value / product;
+    function solveCurrent(values) {
+        const result = solveEquation(currentModel, currentSolveFor, values);
+        if (result === null) {
+            showMessage("Calculation error: Cannot divide by zero. Adjust non-zero inputs.", true);
+            return 0;
         }
+        return result;
     }
 
     function addCalculationToCurrentTrace(calculationResult) {
@@ -180,11 +167,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function getActiveVariables() {
-        let active = [...drakeVariables];
-        if (currentModel === 'rare-earth') {
-            active.push(...rareEarthVariables);
-        }
-        return active;
+        return variablesFor(currentModel);
     }
 
     function resetToDefaults() {
