@@ -6,6 +6,7 @@ import {
     clearAllCharts
 } from './visualizations.js';
 import { drakeVariables, rareEarthVariables, variablesFor, solveEquation } from './equation.js';
+import { allowedRanges, randomizeValues } from './randomize.js';
 
 document.addEventListener("DOMContentLoaded", function () {
     let allVariables = [...drakeVariables, ...rareEarthVariables];
@@ -106,12 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function validateInput(variable, value) {
-        const ranges = {
-            R_star: [0, Infinity], f_p: [0, 1], n_e: [0, Infinity],
-            f_l: [0, 1], f_i: [0, 1], f_c: [0, 1], L: [0, Infinity],
-            N: [0, Infinity], f_g: [0, 1], f_pm: [0, 1]
-        };
-        const [min, max] = ranges[variable];
+        const [min, max] = allowedRanges[variable];
         const valid = value >= min && value <= max;
         if (!valid) {
              showMessage(`Invalid input for ${variable}. Must be between ${min} and ${max}.`, true);
@@ -192,16 +188,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function randomizeUnlocked() {
-        const ranges = {
-            R_star: [1, 10], f_p: [0.1, 1], n_e: [0.1, 5], f_l: [0.01, 1],
-            f_i: [0.01, 1], f_c: [0.01, 1], L: [100, 10000], f_g: [0.05, 0.2], f_pm: [0.05, 0.2]
-        };
-
-        getActiveVariables().forEach(variable => {
-            if (variable !== currentSolveFor && !locks[variable].checked) {
-                const [min, max] = ranges[variable];
-                inputs[variable].value = (Math.random() * (max - min) + min).toFixed(4);
-            }
+        const values = randomizeValues(
+            currentModel,
+            currentSolveFor,
+            variable => locks[variable].checked,
+            variable => inputs[variable].step
+        );
+        Object.entries(values).forEach(([variable, value]) => {
+            inputs[variable].value = value;
         });
         calculate();
     }

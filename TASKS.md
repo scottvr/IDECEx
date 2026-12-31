@@ -18,10 +18,10 @@ Replace the example below with your own headings and boxes. Workers ignore it, b
 
 - [x] (tests) Make the calculator testable from the command line. `node --test` at the repo root passes on Node 22 with no packages to install, and covers solving for every variable in both the Drake and Rare Earth models. The page still loads in a browser without a build step and behaves as before. A short `AGENTS.md` says how to run the tests and how to serve `web/` locally. <!-- workq:wq-667d9fab -->
 
-- [ ] Make "Randomize Unlocked!" work whatever is being solved for, and produce values the inputs accept (issue #5). Today it throws a TypeError when solving for anything but N, because N has no random range.
+- [x] Make "Randomize Unlocked!" work whatever is being solved for, and produce values the inputs accept (issue #5). Today it throws a TypeError when solving for anything but N, because N has no random range.
   Needs: tests
 
-  Tests show that, for every solve-for choice in both models, randomizing does not throw, leaves locked values alone, and gives each other input a value that is within its allowed range and on its field's step, so the browser shows no "nearest valid values" hint.
+  Tests show that, for every solve-for choice in both models, randomizing does not throw, leaves locked values alone, and gives each other input a value that is within its allowed range and on its field's step, so the browser shows no "nearest valid values" hint. <!-- workq:wq-9299cdea -->
 
 - [ ] Keep small results accurate. Today N is rounded to 4 decimals and then read back, so with L = 1, f_i = 0.0001 and the other defaults, N shows as 0.0000 and solving for L gives 0 instead of 1.
   Needs: tests
