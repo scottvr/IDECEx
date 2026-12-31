@@ -7,7 +7,8 @@ import {
 } from './visualizations.js';
 import { drakeVariables, rareEarthVariables, variablesFor } from './equation.js';
 import { createExactValues, solveOrKeep } from './fields.js';
-import { allowedRanges, randomizeValues } from './randomize.js';
+import { inputProblem, resultProblem } from './messages.js';
+import { randomizeValues } from './randomize.js';
 
 document.addEventListener("DOMContentLoaded", function () {
     let allVariables = [...drakeVariables, ...rareEarthVariables];
@@ -18,6 +19,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const exactValues = createExactValues();
     let currentSolveFor = "N";
     let currentModel = "drake";
+    // What the result field held before it was blanked, or null if it is not blank.
+    let blankedText = null;
+    // Why the last calculation has no valid result, and why no trace could be started.
+    let valueProblems = [];
+    let traceProblem = null;
 
     allVariables.forEach(variable => {
         inputs[variable] = document.getElementById(`${variable}_input`);
@@ -26,6 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (inputs[variable]) {
             inputs[variable].addEventListener("input", () => {
                 exactValues.forget(variable);
+                acceptAsStep(variable);
                 calculate();
             });
         }
@@ -88,6 +95,15 @@ document.addEventListener("DOMContentLoaded", function () {
     function updateSolveForVariable() {
         const previousSolveFor = currentSolveFor;
         currentSolveFor = solveForSelect.value;
+
+        // A blanked result becomes an input again, with the value it had.
+        // Otherwise looking through the list would empty one field after another.
+        if (previousSolveFor !== currentSolveFor && blankedText !== null) {
+            if (inputs[previousSolveFor].value === '') {
+                setField(previousSolveFor, blankedText);
+            }
+            blankedText = null;
+        }
         
         // Update UI for all variables to reset their state
         allVariables.forEach(variable => {
@@ -111,57 +127,59 @@ document.addEventListener("DOMContentLoaded", function () {
         calculate();
     }
 
-    function validateInput(variable, value) {
-        const [min, max] = allowedRanges[variable];
-        const valid = value >= min && value <= max;
-        if (!valid) {
-             showMessage(`Invalid input for ${variable}. Must be between ${min} and ${max}.`, true);
+    function setField(variable, text) {
+        inputs[variable].value = text;
+        acceptAsStep(variable);
+    }
+
+    // Browsers count a field's steps from its `value` attribute. Moving that
+    // along with the value lets the field hold any number without a "nearest
+    // valid values" hint, while the arrows still go up and down by its step.
+    function acceptAsStep(variable) {
+        inputs[variable].defaultValue = inputs[variable].value;
+    }
+
+    function blankResult() {
+        if (blankedText === null) {
+            blankedText = inputs[currentSolveFor].value;
         }
-        return valid;
+        setField(currentSolveFor, '');
     }
 
     function calculate() {
         const values = {};
-        let isValid = true;
         const activeVariables = getActiveVariables();
 
         activeVariables.forEach(variable => {
-            const value = exactValues.read(variable, inputs[variable].value);
-            if (variable === currentSolveFor) {
-                values[variable] = value;
-            } else {
-                if (isNaN(value) || !validateInput(variable, value)) {
-                    isValid = false;
-                } else {
-                    values[variable] = value;
-                }
-            }
+            values[variable] = exactValues.read(variable, inputs[variable].value);
         });
-    
-        if (isValid) {
-            const result = solveCurrent(values);
-            if (result !== values[currentSolveFor]) {
-                inputs[currentSolveFor].value = exactValues.show(currentSolveFor, result);
+        valueProblems = activeVariables
+            .filter(variable => variable !== currentSolveFor)
+            .map(variable => inputProblem(variable, values[variable]))
+            .filter(problem => problem !== null);
+
+        let result = null;
+        if (valueProblems.length === 0) {
+            result = solveOrKeep(currentModel, currentSolveFor, values);
+            const problem = resultProblem(currentSolveFor, result);
+            if (problem !== null) {
+                valueProblems.push(problem);
             }
-            
-            const calculationResult = {};
-            activeVariables.forEach(v => {
-                calculationResult[v] = (v === currentSolveFor) ? result : values[v];
-            });
-            calculationResult.timestamp = Date.now();
-            
-            addCalculationToCurrentTrace(calculationResult);
-            updateVisualizations();
         }
-    }
-    
-    function solveCurrent(values) {
-        const result = solveOrKeep(currentModel, currentSolveFor, values);
-        if (result === null) {
-            showMessage("Calculation error: Cannot divide by zero. Adjust non-zero inputs.", true);
-            return 0;
+        showMessages();
+
+        if (result === null || !Number.isFinite(result)) {
+            blankResult();
+            return;
         }
-        return result;
+        blankedText = null;
+        if (result !== values[currentSolveFor]) {
+            setField(currentSolveFor, exactValues.show(currentSolveFor, result));
+        }
+
+        const calculationResult = { ...values, [currentSolveFor]: result, timestamp: Date.now() };
+        addCalculationToCurrentTrace(calculationResult);
+        updateVisualizations();
     }
 
     function addCalculationToCurrentTrace(calculationResult) {
@@ -181,7 +199,7 @@ document.addEventListener("DOMContentLoaded", function () {
         };
         allVariables.forEach(v => {
             if (inputs[v]) {
-                inputs[v].value = defaults[v] || 0;
+                setField(v, defaults[v] || 0);
             }
             if(locks[v]) {
                locks[v].checked = false;
@@ -204,14 +222,15 @@ document.addEventListener("DOMContentLoaded", function () {
             variable => inputs[variable].step
         );
         Object.entries(values).forEach(([variable, value]) => {
-            inputs[variable].value = value;
+            setField(variable, value);
         });
         calculate();
     }
     
     function startNewTrace() {
         if (calculationHistory.traces.length >= maxTraces) {
-            showMessage("Maximum number of traces reached. Clear a trace to start a new one.", true);
+            traceProblem = `There is only room for ${maxTraces} traces. To reuse one, select it and clear it.`;
+            showMessages();
             return;
         }
         const newTraceId = calculationHistory.traces.length + 1;
@@ -230,6 +249,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const currentTrace = calculationHistory.traces[calculationHistory.currentTraceIndex];
         if(currentTrace) {
             currentTrace.calculations = [];
+            traceProblem = null;
             clearAllCharts();
             // Add a single calculation to restart the trace visually
             calculate();
@@ -239,6 +259,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function switchTrace(index) {
         if (index >= 0 && index < calculationHistory.traces.length) {
             calculationHistory.currentTraceIndex = index;
+            traceProblem = null;
+            showMessages();
             clearAllCharts();
             updateVisualizations();
         }
@@ -268,11 +290,12 @@ document.addEventListener("DOMContentLoaded", function () {
         createOrUpdateGalaxyDensityHeatmap(processDataForHeatmap(currentTrace));
     }
     
-    function showMessage(message, isError = false) {
+    // Each message stays for as long as its problem does.
+    function showMessages() {
+        const problems = traceProblem === null ? valueProblems : [...valueProblems, traceProblem];
         const messageContainer = document.getElementById("message-container");
-        messageContainer.textContent = message;
-        messageContainer.className = isError ? "error" : "success";
-        setTimeout(() => { messageContainer.textContent = ''; }, 5000);
+        messageContainer.textContent = problems.join('\n');
+        messageContainer.className = problems.length > 0 ? "error" : "";
     }
     
     // Data processing functions for visualizations

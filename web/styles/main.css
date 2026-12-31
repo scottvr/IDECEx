@@ -82,6 +82,7 @@ button:hover {
     padding: 10px;
     border-radius: 4px;
     text-align: center;
+    white-space: pre-line;
 }
 
 #message-container.error {
