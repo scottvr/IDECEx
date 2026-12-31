@@ -34,6 +34,6 @@ Replace the example below with your own headings and boxes. Workers ignore it, b
 
 ## Charts
 
-- [ ] Make the charts say what they show. Today the distribution chart's legend reads "undefined" until N has taken two different values, its vertical axis says "Probability" although it counts calculations, and the page records three calculations before the user has done anything.
+- [x] Make the charts say what they show. Today the distribution chart's legend reads "undefined" until N has taken two different values, its vertical axis says "Probability" although it counts calculations, and the page records three calculations before the user has done anything.
 
-  Tests show that: the distribution chart has its proper label and axis titles for zero, one and several calculations, and its vertical axis is named for what it counts; opening the page records one calculation; and each edit, reset, randomize, change of what is solved for or change of model adds at most one. Traces still can be started, cleared and switched.
+  Tests show that: the distribution chart has its proper label and axis titles for zero, one and several calculations, and its vertical axis is named for what it counts; opening the page records one calculation; and each edit, reset, randomize, change of what is solved for or change of model adds at most one. Traces still can be started, cleared and switched. <!-- workq:wq-6454108e -->
