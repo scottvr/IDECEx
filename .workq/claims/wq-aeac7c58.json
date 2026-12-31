@@ -1,0 +1,19 @@
+{
+  "task": "wq-aeac7c58",
+  "state": "claimed",
+  "heading": [
+    "Calculator"
+  ],
+  "text": "Keep small results accurate. Today N is rounded to 4 decimals and then read back, so with L = 1, f_i = 0.0001 and the other defaults, N shows as 0.0000 and solving for L gives 0 instead of 1. Needs: tests Tests show that changing what is solved for, without editing a value, leaves every variable the same to within floating-point error. A nonzero result is never displayed as zero. A value the user types is used as typed.",
+  "base": "135d19831c360cdd34a335e37057dfbfef9ca0d7",
+  "worker": "idecex-2",
+  "attempt": "at-5ff7c204",
+  "branch": "workq/wq-aeac7c58/at-5ff7c204",
+  "expires_at": "2026-12-31T11:38:22Z",
+  "deadline": "2026-12-31T14:38:22Z",
+  "pr": null,
+  "reason": null,
+  "target": "main",
+  "worker_version": "0.2.0+3f8ef90",
+  "version_attempt": "at-5ff7c204"
+}
