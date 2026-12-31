@@ -5,7 +5,8 @@ import {
     createOrUpdateGalaxyDensityHeatmap,
     clearAllCharts
 } from './visualizations.js';
-import { drakeVariables, rareEarthVariables, variablesFor, solveEquation } from './equation.js';
+import { drakeVariables, rareEarthVariables, variablesFor } from './equation.js';
+import { createExactValues, solveOrKeep } from './fields.js';
 
 document.addEventListener("DOMContentLoaded", function () {
     let allVariables = [...drakeVariables, ...rareEarthVariables];
@@ -13,6 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputs = {};
     const locks = {};
     const divs = {};
+    const exactValues = createExactValues();
     let currentSolveFor = "N";
     let currentModel = "drake";
 
@@ -21,7 +23,10 @@ document.addEventListener("DOMContentLoaded", function () {
         locks[variable] = document.getElementById(`${variable}_lock`);
         divs[variable] = document.getElementById(`${variable}_div`);
         if (inputs[variable]) {
-            inputs[variable].addEventListener("input", calculate);
+            inputs[variable].addEventListener("input", () => {
+                exactValues.forget(variable);
+                calculate();
+            });
         }
         if (locks[variable]) {
             locks[variable].addEventListener("change", updateLockToolTip);
@@ -125,8 +130,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const activeVariables = getActiveVariables();
 
         activeVariables.forEach(variable => {
-            if (variable !== currentSolveFor) {
-                const value = parseFloat(inputs[variable].value);
+            const value = exactValues.read(variable, inputs[variable].value);
+            if (variable === currentSolveFor) {
+                values[variable] = value;
+            } else {
                 if (isNaN(value) || !validateInput(variable, value)) {
                     isValid = false;
                 } else {
@@ -137,7 +144,9 @@ document.addEventListener("DOMContentLoaded", function () {
     
         if (isValid) {
             const result = solveCurrent(values);
-            inputs[currentSolveFor].value = result.toFixed(4);
+            if (result !== values[currentSolveFor]) {
+                inputs[currentSolveFor].value = exactValues.show(currentSolveFor, result);
+            }
             
             const calculationResult = {};
             activeVariables.forEach(v => {
@@ -151,7 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     
     function solveCurrent(values) {
-        const result = solveEquation(currentModel, currentSolveFor, values);
+        const result = solveOrKeep(currentModel, currentSolveFor, values);
         if (result === null) {
             showMessage("Calculation error: Cannot divide by zero. Adjust non-zero inputs.", true);
             return 0;
